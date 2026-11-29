@@ -22,6 +22,8 @@ import de.prob2.ui.internal.FXMLInjected;
 import de.prob2.ui.internal.I18n;
 import de.prob2.ui.internal.StageManager;
 import de.prob2.ui.internal.TranslatableAdapter;
+import de.prob2.ui.internal.executor.CliTaskExecutor;
+import de.prob2.ui.internal.executor.FxThreadExecutor;
 import de.prob2.ui.prob2fx.CurrentProject;
 import de.prob2.ui.prob2fx.CurrentTrace;
 import de.prob2.ui.project.machines.Machine;
@@ -43,28 +45,25 @@ public final class ViewCodeStage extends Stage {
 	
 	@FXML 
 	private InternalRepresentationCodeArea codeTextArea;
-
 	@FXML
 	private ChoiceBox<FormulaTranslationMode> cbFormulaTranslationMode;
-	
 	@FXML 
 	private Button saveAsButton;
-	
 	private final StageManager stageManager;
-	
 	private final FileChooserManager fileChooserManager;
-
 	private final I18n i18n;
-	
 	private final CurrentTrace currentTrace;
-
 	private final CurrentProject currentProject;
+	private final CliTaskExecutor cliExecutor;
+	private final FxThreadExecutor fxExecutor;
 	
 	@Inject
 	private ViewCodeStage(final StageManager stageManager, final FileChooserManager fileChooserManager, final I18n i18n,
-	                      final CurrentProject currentProject, final CurrentTrace currentTrace) {
+	                      final CurrentProject currentProject, final CurrentTrace currentTrace,
+	                      final CliTaskExecutor cliExecutor, final FxThreadExecutor fxExecutor) {
 		super();
-		
+		this.cliExecutor = cliExecutor;
+		this.fxExecutor = fxExecutor;
 		this.stageManager = stageManager;
 		this.fileChooserManager = fileChooserManager;
 		this.i18n = i18n;
@@ -92,9 +91,17 @@ public final class ViewCodeStage extends Stage {
 			this.makeTitle(to);
 		});
 		this.makeTitle(currentProject.getCurrentMachine());
-		
-		this.currentTrace.stateSpaceProperty().addListener((observable, from, to) -> this.updateCode(to));
-		this.updateCode(currentTrace.getStateSpace());
+
+		this.currentTrace.stateSpaceProperty().addListener((o, from, to) -> {
+			if (this.isShowing()) {
+				this.updateCode(to);
+			}
+		});
+		this.showingProperty().addListener((o, from, to) -> {
+			if (to) {
+				this.updateCode(currentTrace.getStateSpace());
+			}
+		});
 	}
 
 	private void makeTitle(Machine machine) {
@@ -118,11 +125,26 @@ public final class ViewCodeStage extends Stage {
 		// else only if classical B or CSP
 		saveAsButton.setDisable(!allowExport);
 		
-		final GetInternalRepresentationCommand cmd = new GetInternalRepresentationCommand();
-		cmd.setTranslationMode(cbFormulaTranslationMode.getValue());
-		cmd.setTypeInfos(GetInternalRepresentationCommand.TypeInfos.NEEDED);
-		stateSpace.execute(cmd);
-		this.codeTextArea.replaceText(cmd.getPrettyPrint());
+		final FormulaTranslationMode mode = cbFormulaTranslationMode.getValue();
+		cliExecutor.submit(() -> {
+			final GetInternalRepresentationCommand cmd = new GetInternalRepresentationCommand();
+			cmd.setTranslationMode(mode);
+			cmd.setTypeInfos(GetInternalRepresentationCommand.TypeInfos.NEEDED);
+			stateSpace.execute(cmd);
+			return cmd.getPrettyPrint();
+		}).whenCompleteAsync((code, exc) -> {
+			if (stateSpace != currentTrace.getStateSpace() || mode != cbFormulaTranslationMode.getValue()) {
+				return;
+			}
+			if (exc != null) {
+				LOGGER.error("Failed to get internal representation", exc);
+				this.codeTextArea.clear();
+				this.saveAsButton.setDisable(true);
+				stageManager.showUnhandledExceptionAlert(exc, this);
+			} else {
+				this.codeTextArea.replaceText(code);
+			}
+		}, fxExecutor);
 	}
 	
 	@FXML
