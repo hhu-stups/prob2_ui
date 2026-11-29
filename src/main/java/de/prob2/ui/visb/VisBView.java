@@ -69,15 +69,19 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.web.WebView;
@@ -292,6 +296,7 @@ public final class VisBView extends BorderPane {
 	@FXML
 	public void initialize() {
 		this.helpButton.setHelpContent("mainView.visB", null);
+		this.helpButton.setMinWidth(Region.USE_PREF_SIZE);
 		this.loadVisualisationButton.disableProperty().bind(currentProject.currentMachineProperty().isNull());
 		this.saveTraceButton.disableProperty().bind(visBController.absoluteVisBPathProperty().isNull());
 
@@ -312,6 +317,22 @@ public final class VisBView extends BorderPane {
 				throw new AssertionError("Should never be called");
 			}
 		});
+		this.cbVisualisations.setButtonCell(new ListCell<>() {
+			{
+				this.setTextOverrun(OverrunStyle.LEADING_ELLIPSIS);
+			}
+
+			@Override
+			protected void updateItem(Path item, boolean empty) {
+				super.updateItem(item, empty);
+				final String text = empty || item == null ? null : cbVisualisations.getConverter().toString(item);
+				this.setText(text);
+				cbVisualisations.setTooltip(text == null || text.isEmpty() ? null : new Tooltip(text));
+			}
+		});
+		this.lblActualVisualisationName.textProperty().subscribe(text ->
+			this.lblActualVisualisationName.setTooltip(text == null || text.isEmpty() ? null : new Tooltip(text))
+		);
 		this.cbVisualisations.getSelectionModel().selectedItemProperty().subscribe(to -> {
 			this.lblActualVisualisationName.setText("");
 			if (to == null) {

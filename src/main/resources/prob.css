@@ -807,6 +807,15 @@
 	-fx-border-radius: 5px;
 }
 
+.tool-bar-overflow-button .menu-button .context-menu,
+.tool-bar-overflow-button .split-menu-button .context-menu,
+.tool-bar-overflow-button .choice-box .context-menu,
+.tool-bar-overflow-button .menu .context-menu {
+	-fx-background-color: rgba(85, 85, 96, 0.95);
+	-fx-border-color: transparent;
+	-fx-border-width: 0;
+}
+
 /************************************************************************************
  * WebView                                                                          *
  ************************************************************************************/
