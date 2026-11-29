@@ -100,13 +100,13 @@ public final class RulesController {
 		execute(new Task<>() {
 			@Override
 			protected Void call() {
-				rulesView.progressBox.setVisible(true);
+				Platform.runLater(() -> rulesView.progressBox.setVisible(true));
 				rulesChecker.setTrace(currentTrace.get());
 				int totalNrOfOperations = rulesModel.getRulesProject().getOperationsMap().get(operationName)
 								.getTransitiveDependencies().size();
 				updateProgressBar(0, totalNrOfOperations, "");
 				rulesChecker.executeOperationAndDependencies(updateProgressBar(totalNrOfOperations), operationName);
-				rulesView.progressBox.setVisible(false);
+				Platform.runLater(() -> rulesView.progressBox.setVisible(false));
 				return null;
 			}
 		}, operationName);
@@ -145,10 +145,7 @@ public final class RulesController {
 			cliTaskExecutor.execute(() -> currentTrace.set(rulesChecker.getCurrentTrace()));
 			rulesView.progressBox.setVisible(false);
 		});
-		task.setOnFailed(event -> {
-			cliTaskExecutor.execute(() -> currentTrace.set(rulesChecker.getCurrentTrace()));
-			handleFailedExecution(event, operation);
-		});
+		task.setOnFailed(event -> handleFailedExecution(event, operation));
 		task.setOnCancelled(event -> handleFailedExecution(event, operation));
 		cliTaskExecutor.execute(task);
 	}
@@ -157,7 +154,14 @@ public final class RulesController {
 		rulesView.executeAllButton.setDisable(false);
 		rulesView.progressBox.setVisible(false);
 		rulesChecker.stop();
-		if (!event.getSource().getException().getMessage().equals("ProB was interrupted")) { // was not a regular interruption via cancel button
+		cliTaskExecutor.execute(() -> currentTrace.set(rulesChecker.getCurrentTrace()));
+
+		final Throwable exc = event.getSource().getException();
+		if (exc != null) {
+			LOGGER.error("Execution of rule(s) {} failed", operation, exc);
+		}
+		final boolean interrupted = exc == null || "ProB was interrupted".contains(exc.getMessage());
+		if (!interrupted) { // was not a regular interruption via cancel button
 			if (operation != null) {
 				stageManager.makeAlert(Alert.AlertType.ERROR, "rulevalidation.execute.error.header", "rulevalidation.execute.error.content.singleRule", operation).showAndWait();
 			} else {
