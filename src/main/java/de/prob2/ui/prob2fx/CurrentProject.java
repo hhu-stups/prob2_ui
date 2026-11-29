@@ -209,6 +209,7 @@ public final class CurrentProject extends SimpleObjectProperty<Project> {
 		machinesList.remove(machine);
 		if (machine.equals(currentMachine.get())) {
 			this.saved.set(false);
+			this.stopTasksOfCurrentMachine();
 			this.currentTrace.set(null);
 			this.updateCurrentMachine(null, null);
 		}
@@ -307,7 +308,16 @@ public final class CurrentProject extends SimpleObjectProperty<Project> {
 		this.set(new Project(this.getName(), newDescription, this.getMachines(), this.getRequirements(), this.getPreferences(), this.getMetadata(), this.getLocation()));
 	}
 
+	private void stopTasksOfCurrentMachine() {
+		final StateSpace stateSpace = currentTrace.getStateSpace();
+		if (stateSpace != null) {
+			stateSpace.sendInterrupt();
+		}
+		injector.getInstance(CliTaskExecutor.class).interruptAll();
+	}
+
 	public void switchTo(Project project, boolean newProject) {
+		this.stopTasksOfCurrentMachine();
 		currentTrace.set(null);
 		this.updateCurrentMachine(null, null);
 		this.set(project);
