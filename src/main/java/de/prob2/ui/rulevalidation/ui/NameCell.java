@@ -16,9 +16,12 @@ import javafx.util.Duration;
 public class NameCell extends TreeTableCell<Object, Object>{
 
 	private final I18n i18n;
+	private final Tooltip tooltip;
 
 	NameCell(I18n i18n) {
 		this.i18n = i18n;
+		this.tooltip = new Tooltip();
+		this.tooltip.setShowDuration(Duration.INDEFINITE);
 		setAlignment(Pos.CENTER_LEFT);
 	}
 
@@ -39,7 +42,8 @@ public class NameCell extends TreeTableCell<Object, Object>{
 		else if (item instanceof RuleResult.SuccessMessage successMessage)
 			updateContent(Integer.toString(successMessage.getRuleBodyCount()),
 				i18n.translate("rulevalidation.table.successful.ruleBody", successMessage.getRuleBodyCount()));
-		setGraphic(null);
+		else
+			updateContent(null);
 	}
 
 	private void updateContent(String content) {
@@ -49,8 +53,7 @@ public class NameCell extends TreeTableCell<Object, Object>{
 	private void updateContent(String content, String hover) {
 		setText(content);
 		if (hover != null && !hover.isEmpty()) {
-			Tooltip tooltip = new Tooltip(hover);
-			tooltip.setShowDuration(Duration.INDEFINITE);
+			tooltip.setText(hover);
 			setTooltip(tooltip);
 		} else {
 			setTooltip(null);
