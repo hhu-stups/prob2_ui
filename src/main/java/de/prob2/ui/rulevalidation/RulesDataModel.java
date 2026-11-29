@@ -30,8 +30,7 @@ public final class RulesDataModel {
 	// static information about the loaded rules machine
 	private final Map<String, RuleOperation> ruleMap = new LinkedHashMap<>();
 	private final Map<String, ComputationOperation> computationMap = new LinkedHashMap<>();
-
-	private Map<AbstractOperation, OperationStatus> operationStatusMap;
+	private Map<AbstractOperation, OperationStatus> operationStatusMap = Collections.emptyMap();
 
 	// Summary properties
 	private final SimpleStringProperty failedRules = new SimpleStringProperty("-");
@@ -95,68 +94,89 @@ public final class RulesDataModel {
 	}
 
 	void update(Trace newTrace) {
-		if (newTrace.getCurrentState().isInitialised()) {
-			operationStatusMap = OperationStatuses.getStatuses(model, newTrace.getCurrentState());
-			updateRuleResults(newTrace.getCurrentState());
-			updateComputationResults(newTrace.getCurrentState());
+		final RulesModel currentModel = this.model;
+		final State currentState = newTrace.getCurrentState();
+		if (currentModel == null) {
+			return;
+		}
+		if (currentState.isInitialised()) {
+			final Map<AbstractOperation, OperationStatus> statuses = OperationStatuses.getStatuses(currentModel, currentState);
+			final RuleResults ruleResults = new RuleResults(currentModel.getRulesProject(), currentState, -1, -1, -1);
+			Platform.runLater(() -> {
+				if (this.model != currentModel) {
+					return;
+				}
+				operationStatusMap = statuses;
+				updateRuleResults(ruleResults);
+				updateComputationResults(statuses);
+			});
 		} else {
-			for (SimpleObjectProperty<Object> prop : ruleValueMap.values()) {
-				prop.set(IDENTIFIER_NOT_INITIALISED);
-			}
-			for (SimpleObjectProperty<Object> prop : computationValueMap.values()) {
-				prop.set(IDENTIFIER_NOT_INITIALISED);
-			}
+			Platform.runLater(() -> {
+				if (this.model != currentModel) {
+					return;
+				}
+				operationStatusMap = Collections.emptyMap();
+				for (SimpleObjectProperty<Object> prop : ruleValueMap.values()) {
+					prop.set(IDENTIFIER_NOT_INITIALISED);
+				}
+				for (SimpleObjectProperty<Object> prop : computationValueMap.values()) {
+					prop.set(IDENTIFIER_NOT_INITIALISED);
+				}
+				resetSummary();
+			});
 		}
 	}
 
 	void clear() {
+		operationStatusMap = Collections.emptyMap();
+		resetSummary();
+	}
+
+	private void resetSummary() {
 		failedRules.set("-");
 		successRules.set("-");
 		notCheckedRules.set("-");
 		disabledRules.set("-");
 	}
 
-	private void updateRuleResults(State currentState) {
-		RuleResults ruleResults = new RuleResults(model.getRulesProject(), currentState, -1, -1, -1);
-		Platform.runLater(() -> {
-			int notCheckableCounter = 0;
-			for (String ruleStr : ruleValueMap.keySet()) {
-				RuleResult result = ruleResults.getRuleResultMap().get(ruleStr);
-				if (ruleValueMap.get(ruleStr).get() != null && ruleValueMap.get(ruleStr).get().equals(result)) {
-					ruleValueMap.get(ruleStr).set(null); // trigger listener for update of dependency items
-				}
-				ruleValueMap.get(ruleStr).set(result);
-				if ((result != null && result.getFailedDependencies() != null && !result.getFailedDependencies().isEmpty()) ||
-						!getDisabledDependencies(ruleStr).isEmpty()) {
-					notCheckableCounter++;
-				}
-			}
-
-			//update summary
-			RuleResults.ResultSummary summary = ruleResults.getSummary();
-			failedRules.set(summary.numberOfRulesFailed + "");
-			successRules.set(summary.numberOfRulesSucceeded + "");
-			notCheckedRules.set((summary.numberOfRulesNotChecked - notCheckableCounter) + " (" + notCheckableCounter + ")");
-			disabledRules.set(summary.numberOfRulesDisabled + "");
-		});
+	private static void setAndForceUpdate(SimpleObjectProperty<Object> prop, Object value) {
+		if (Objects.equals(prop.get(), value)) {
+			prop.set(null); // trigger listener for update of dependency items
+		}
+		prop.set(value);
 	}
 
-	private void updateComputationResults(State currentState) {
-		Map<AbstractOperation,OperationStatus> computationResults = OperationStatuses.getStatuses(model, currentState);
-		Platform.runLater(() -> computationResults.forEach((op, result) -> {
+	private void updateRuleResults(RuleResults ruleResults) {
+		int notCheckableCounter = 0;
+		for (Map.Entry<String, SimpleObjectProperty<Object>> entry : ruleValueMap.entrySet()) {
+			RuleResult result = ruleResults.getRuleResultMap().get(entry.getKey());
+			setAndForceUpdate(entry.getValue(), result);
+			if (result != null && result.getRuleState() == RuleStatus.NOT_CHECKED
+					&& (!result.getFailedDependencies().isEmpty() || !getDisabledDependencies(entry.getKey()).isEmpty())) {
+				notCheckableCounter++;
+			}
+		}
+
+		//update summary
+		RuleResults.ResultSummary summary = ruleResults.getSummary();
+		failedRules.set(String.valueOf(summary.numberOfRulesFailed));
+		successRules.set(String.valueOf(summary.numberOfRulesSucceeded));
+		notCheckedRules.set((summary.numberOfRulesNotChecked - notCheckableCounter) + " (" + notCheckableCounter + ")");
+		disabledRules.set(String.valueOf(summary.numberOfRulesDisabled));
+	}
+
+	private void updateComputationResults(Map<AbstractOperation, OperationStatus> statuses) {
+		statuses.forEach((op, result) -> {
 			SimpleObjectProperty<Object> prop = computationValueMap.get(op.getName());
 			if (prop != null) {
-				if (prop.get().equals(result)) {
-					prop.set(null); // trigger listener for update of dependency items
-				}
-				prop.set(result);
+				setAndForceUpdate(prop, result);
 			}
-		}));
+		});
 	}
 
 	public List<String> getFailedDependenciesOfComputation(String comp) {
 		List<String> failedDependencies = new ArrayList<>();
- 		for (AbstractOperation op : computationMap.get(comp).getTransitiveDependencies()) {
+		for (AbstractOperation op : computationMap.get(comp).getTransitiveDependencies()) {
 			if (op instanceof RuleOperation && operationStatusMap.get(op) == RuleStatus.FAIL) {
 				failedDependencies.add(op.getName());
 			}
