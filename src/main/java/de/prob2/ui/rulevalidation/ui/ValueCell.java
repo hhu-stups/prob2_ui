@@ -5,7 +5,11 @@ import de.prob.model.brules.ComputationStatus;
 import de.prob.model.brules.RuleResult;
 import de.prob2.ui.internal.I18n;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Tooltip;
+import javafx.scene.control.TreeTableCell;
+import javafx.scene.control.TreeTableRow;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.util.Duration;
@@ -16,82 +20,83 @@ import javafx.util.Duration;
  */
 public class ValueCell extends TreeTableCell<Object, Object> {
 
-	private final I18n i18n;
+	private static final String STYLE_TRUE = "true", STYLE_FALSE = "false", STYLE_DISABLED = "rule-disabled";
+
+	private final Tooltip tooltip;
+	private final ContextMenu copyMenu;
 	private boolean executable = true;
 
 	ValueCell(I18n i18n) {
-		this.i18n = i18n;
 		setAlignment(Pos.CENTER_LEFT);
+		tooltip = new Tooltip();
+		tooltip.setShowDuration(Duration.INDEFINITE);
+		MenuItem copyItem = new MenuItem(i18n.translate("rulevalidation.table.contextMenu.copyMessage"));
+		copyItem.setOnAction(e -> handleCopyMessage());
+		copyMenu = new ContextMenu(copyItem);
 	}
 
 	@Override
 	protected void updateItem(Object item, boolean empty) {
 		super.updateItem(item, empty);
-		if (getTableRow().getTreeItem() instanceof OperationItem opItem) {
-			executable = opItem.isExecutable();
-		}
+		final TreeTableRow<Object> row = getTableRow();
+		executable = !(row != null && row.getTreeItem() instanceof OperationItem opItem) || opItem.isExecutable();
 		configureEmptyCell();
-		if (item instanceof RuleResult ruleResult)
-			configureForRuleResult(ruleResult);
-		else if (item instanceof RuleResult.CounterExample counterExample)
-			updateContentWithContextMenu(counterExample.getMessage());
-		else if (item instanceof RuleResult.SuccessMessage successMessage)
-			updateContentWithContextMenu(successMessage.getMessage());
-		else if (item instanceof ComputationStatus status)
-			configureForComputationResult(status);
-		else if (item instanceof IdentifierNotInitialised notInitialised)
-			configureForNotInitialised(notInitialised);
-		setGraphic(null);
+		if (!empty && item != null) {
+			switch (item) {
+				case RuleResult ruleResult ->
+						configureForRuleResult(ruleResult);
+				case RuleResult.CounterExample counterExample ->
+						updateContentWithContextMenu(counterExample.getMessage());
+				case RuleResult.SuccessMessage successMessage ->
+						updateContentWithContextMenu(successMessage.getMessage());
+				case ComputationStatus status ->
+						configureForComputationResult(status);
+				case IdentifierNotInitialised notInitialised ->
+						updateContent(notInitialised.getResult());
+				default ->
+						updateContent(null);
+			}
+		}
 	}
 
 	private void configureForComputationResult(ComputationStatus result) {
 		updateContent(result.toString());
 		switch (result) {
-			case EXECUTED -> getStyleClass().add("true");
-			case DISABLED -> setStyle("-fx-background-color:lightgray");
+			case EXECUTED -> getStyleClass().add(STYLE_TRUE);
+			case DISABLED -> getStyleClass().add(STYLE_DISABLED);
 			case NOT_EXECUTED -> {
 				if (!executable) {
 					// should not be translated? Appears next to rule states SUCCESS, FAIL, …
 					updateContent("NOT EXECUTABLE");
 				}
-				setStyle(null);
 			}
 		}
 	}
 
 	private void configureEmptyCell() {
 		updateContent(null);
-		setStyle(null);
-		getStyleClass().removeAll("true","false");
+		getStyleClass().removeAll(STYLE_TRUE, STYLE_FALSE, STYLE_DISABLED);
 		setContextMenu(null);
 	}
 
 	private void configureForRuleResult(RuleResult result) {
 		updateContent(result.getRuleState().name());
 		switch (result.getRuleState()) {
-			case FAIL -> getStyleClass().add("false");
-			case SUCCESS -> getStyleClass().add("true");
+			case FAIL -> getStyleClass().add(STYLE_FALSE);
+			case SUCCESS -> getStyleClass().add(STYLE_TRUE);
 			case NOT_CHECKED -> {
 				if (!executable) {
 					updateContent("NOT CHECKABLE");
 				}
-				setStyle(null);
 			}
-			case DISABLED -> setStyle("-fx-background-color:lightgray");
+			case DISABLED -> getStyleClass().add(STYLE_DISABLED);
 		}
-	}
-
-	private void configureForNotInitialised(IdentifierNotInitialised item) {
-		updateContent(item.getResult());
-		setStyle(null);
-		setContextMenu(null);
 	}
 
 	private void updateContent(String content) {
 		setText(content);
 		if (content != null && !content.isEmpty()) {
-			Tooltip tooltip = new Tooltip(content);
-			tooltip.setShowDuration(Duration.INDEFINITE);
+			tooltip.setText(content);
 			setTooltip(tooltip);
 		} else {
 			setTooltip(null);
@@ -100,15 +105,16 @@ public class ValueCell extends TreeTableCell<Object, Object> {
 
 	private void updateContentWithContextMenu(String message) {
 		updateContent(message);
-		MenuItem copyItem = new MenuItem(i18n.translate("rulevalidation.table.contextMenu.copyMessage"));
-		copyItem.setOnAction(e -> handleCopyName());
-		setContextMenu(new ContextMenu(copyItem));
+		setContextMenu(copyMenu);
 	}
 
-	private void handleCopyName() {
-		final Clipboard clipboard = Clipboard.getSystemClipboard();
+	private void handleCopyMessage() {
+		final String text = getText();
+		if (text == null) {
+			return;
+		}
 		final ClipboardContent content = new ClipboardContent();
-		content.putString(this.getItem().toString());
-		clipboard.setContent(content);
+		content.putString(text);
+		Clipboard.getSystemClipboard().setContent(content);
 	}
 }

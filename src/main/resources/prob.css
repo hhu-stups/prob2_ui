@@ -1188,6 +1188,10 @@
 	-fx-background-color: rgba(76, 175, 80, 0.15) ; /* was #A4D8B4 palegreen */
 }
 
+.tree-table-cell.rule-disabled {
+	-fx-background-color: lightgray;
+}
+
 
 
 .tree-table-cell.not-initialized {
