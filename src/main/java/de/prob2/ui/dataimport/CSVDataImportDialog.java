@@ -2,6 +2,7 @@ package de.prob2.ui.dataimport;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import de.be4.classicalb.core.parser.util.Utils;
 import de.prob2.ui.config.FileChooserManager;
 import de.prob2.ui.internal.I18n;
 import de.prob2.ui.internal.StageManager;
@@ -86,7 +87,7 @@ public final class CSVDataImportDialog extends DataImportDialog {
 					"PROPERTIES\n" +
 							"    CSV_DATA : " + (cbSequence.isSelected() ? "seq(" : "POW(") + String.join("*", Collections.nCopies(nrColumns.getValue(), "STRING")) + ") & // specify custom column types\n" +
 							"    CSV_DATA = READ_CSV" + (cbSequence.isSelected() ? "_SEQUENCE" : "") + "(\"" +
-							file.get().toPath().toRealPath() + "\"," +
+							Utils.escapeStringContents(file.get().toPath().toRealPath().toString()) + "\"," +
 							Boolean.toString(cbSkipFirstRow.isSelected()).toUpperCase() + "," +
 							Boolean.toString(cbAllowAdditionalColumns.isSelected()).toUpperCase() + ")\n" +
 					"END";

@@ -2,6 +2,7 @@ package de.prob2.ui.dataimport;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import de.be4.classicalb.core.parser.util.Utils;
 import de.prob2.ui.config.FileChooserManager;
 import de.prob2.ui.internal.I18n;
 import de.prob2.ui.internal.StageManager;
@@ -68,7 +69,7 @@ public final class XMLDataImportDialog extends DataImportDialog {
 					"DEFINITIONS \"LibraryXML.def\"\n" +
 					"CONSTANTS XML_DATA\n" +
 					"PROPERTIES XML_DATA = READ_XML(\"" +
-							file.get().toPath().toRealPath() + "\",\"" +
+							Utils.escapeStringContents(file.get().toPath().toRealPath().toString()) + "\",\"" +
 							cbEncoding.getSelectionModel().getSelectedItem() + "\")\n" +
 					"END";
 

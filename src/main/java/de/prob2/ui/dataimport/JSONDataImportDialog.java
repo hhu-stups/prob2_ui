@@ -2,6 +2,7 @@ package de.prob2.ui.dataimport;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import de.be4.classicalb.core.parser.util.Utils;
 import de.prob2.ui.config.FileChooserManager;
 import de.prob2.ui.internal.I18n;
 import de.prob2.ui.internal.StageManager;
@@ -40,7 +41,7 @@ public final class JSONDataImportDialog extends DataImportDialog {
 					"MACHINE " + machineName.get() + " SEES LibraryJSON\n" +
 					"DEFINITIONS \"LibraryJSON.def\"\n" +
 					"CONSTANTS JSON_DATA\n" +
-					"PROPERTIES JSON_DATA = READ_JSON(\"" + file.get().toPath().toRealPath() + "\")\n" +
+					"PROPERTIES JSON_DATA = READ_JSON(\"" + Utils.escapeStringContents(file.get().toPath().toRealPath().toString()) + "\")\n" +
 					"END";
 
 			Path generated = directory.get().resolve(machineName.get() + ".mch");
