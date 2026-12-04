@@ -21,6 +21,7 @@ import de.prob2.ui.internal.StageManager;
 import de.prob2.ui.internal.StopActions;
 import de.prob2.ui.internal.executor.BackgroundUpdater;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
@@ -47,6 +48,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.controlsfx.control.ToggleSwitch;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,8 +58,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.text.Collator;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static de.hhu.stups.railml2b.utils.FileUtils.replaceOldFile;
@@ -122,10 +127,9 @@ public class RailML2BVisualisationDialog extends Stage {
 	@FXML
 	private CheckBox names;
 	@FXML
-	private ChoiceBox<Language> languageChoiceBox;
+	private ChoiceBox<String> languageChoiceBox;
 	@FXML
 	private ChoiceBox<DotEngine> dotEngineChoiceBox;
-	private enum Language {EN, NO, DE}
 	private enum DotEngine {DOT, NEATO, FDP}
 	@FXML
 	private HBox dotEngineBox;
@@ -150,6 +154,7 @@ public class RailML2BVisualisationDialog extends Stage {
 	private Path output;
 	private ImportArguments.VisualisationLayout visualisationLayout = ImportArguments.VisualisationLayout.AUTO;
 	private Trace trace;
+	private String defaultLanguage = "";
 
 	private static final int DEFAULT_SCALING_PERCENT = (int) Math.round(DotVisualizer.DEFAULT_SCALING_FACTOR * 100);
 	private static final int MIN_SCALING_PERCENT = 10, MAX_SCALING_PERCENT = 1000, SCALING_PERCENT_STEP = 10;
@@ -214,7 +219,18 @@ public class RailML2BVisualisationDialog extends Stage {
 			}
 		});
 		initializeOptions();
-		languageChoiceBox.getItems().addAll(RailML2BVisualisationDialog.Language.values());
+		languageChoiceBox.setConverter(new StringConverter<>() {
+			@Override
+			public String toString(String tag) {
+				return tag == null ? "" : getLanguageDisplayName(tag);
+			}
+
+			@Override
+			public String fromString(String string) {
+				throw new UnsupportedOperationException();
+			}
+		});
+		languageChoiceBox.disableProperty().bind(names.selectedProperty().not().or(Bindings.isEmpty(languageChoiceBox.getItems())));
 		dotEngineChoiceBox.getItems().addAll(RailML2BVisualisationDialog.DotEngine.values());
 		// TODO: Maybe use ProB preference for dot engine later
 
@@ -235,6 +251,12 @@ public class RailML2BVisualisationDialog extends Stage {
 		this.modelName = arguments.modelName();
 		this.output = arguments.output();
 		this.trace = trace;
+		List<String> languages = DotVisualizer.getLanguages(trace);
+		defaultLanguage = DotVisualizer.getDefaultLanguage(languages, Locale.getDefault());
+		languageChoiceBox.getItems().setAll(languages.stream()
+				.sorted(Comparator.comparing(RailML2BVisualisationDialog::getLanguageDisplayName, Collator.getInstance())
+						.thenComparing(Comparator.naturalOrder()))
+				.toList());
 		boolean hasData = DotVisualizer.hasVisualisationData(trace);
 		this.visualisationLayout = DotVisualizer.getLayout(arguments.visualisationLayout(), trace);
 		autoLayout.setDisable(!hasData);
@@ -254,6 +276,11 @@ public class RailML2BVisualisationDialog extends Stage {
 		setShown(curvedsplines, isAutoLayout);
 
 		initializeOptions();
+	}
+
+	private static String getLanguageDisplayName(String tag) {
+		String displayName = Locale.forLanguageTag(tag).getDisplayName();
+		return displayName.isEmpty() || displayName.equalsIgnoreCase(tag) ? tag : displayName + " (" + tag + ")";
 	}
 
 	private static void setShown(Node node, boolean shown) {
@@ -283,7 +310,7 @@ public class RailML2BVisualisationDialog extends Stage {
 		traindetectionelements.setSelected(true);
 		tvdsections.setSelected(true);
 		names.setSelected(true);
-		languageChoiceBox.setValue(Language.EN);
+		languageChoiceBox.setValue(defaultLanguage.isEmpty() ? null : defaultLanguage);
 		dotEngineChoiceBox.setValue(DotEngine.DOT);
 		curvedsplines.setSelected(true);
 		resettingOptions = true;
@@ -310,7 +337,7 @@ public class RailML2BVisualisationDialog extends Stage {
 				tvdsections.isSelected(),
 				names.isSelected(),
 				getScalingFactor(),
-				languageChoiceBox.getValue().toString().toLowerCase(),
+				languageChoiceBox.getValue() == null ? "" : languageChoiceBox.getValue(),
 				dotEngineChoiceBox.getValue().toString().toLowerCase(),
 				curvedsplines.isSelected()
 		);
