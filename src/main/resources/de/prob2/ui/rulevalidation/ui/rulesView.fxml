@@ -16,6 +16,9 @@
 					<graphic>
 						<BindableGlyph styleClass="icon-dark" fontFamily="FontAwesome" icon="FILTER" bindableFontSize="${fontSize.fontSize + 2}" />
 					</graphic>
+					<tooltip>
+						<Tooltip text="Tags"/>
+					</tooltip>
 				</ToggleButton>
 				<Button fx:id="filterButton" onAction="#handleFilterButton" HBox.hgrow="NEVER" prefHeight="${filterButton.width}">
 					<graphic>
