@@ -166,12 +166,17 @@
 							</CheckBox>
 						</HBox>
 					</VBox>
-					<VBox fx:id="errorMessageBox" style="-fx-background-color: rgba(255, 255, 255, 0.85);" alignment="CENTER" visible="false" spacing="40">
-						<BindableGlyph styleClass="icon-dark" style="-fx-text-fill: red;" fontFamily="FontAwesome" icon="TIMES_CIRCLE_ALT" bindableFontSize="${fontSize.fontSize * 6}"/>
-						<VBox alignment="CENTER" spacing="10">
-							<Label style="-fx-text-fill: red; -fx-font-weight: bold;" text="%verifications.modelchecking.modelcheckingStage.tlcTab.error.notApplicable"/>
-							<Label fx:id="errorMessage" style="-fx-text-fill: red;" wrapText="true" prefWidth="350" alignment="CENTER"/>
-						</VBox>
+					<VBox fx:id="errorMessageBox" style="-fx-background-color: rgba(255, 255, 255, 0.85);" alignment="CENTER" visible="false" spacing="5"
+						  minHeight="0" prefHeight="0" minWidth="0" prefWidth="0">
+						<padding>
+							<Insets topRightBottomLeft="5"/>
+						</padding>
+						<BindableGlyph styleClass="icon-dark" style="-fx-text-fill: red;" fontFamily="FontAwesome" icon="TIMES_CIRCLE_ALT" bindableFontSize="${fontSize.fontSize * 3}"/>
+						<Label style="-fx-text-fill: red; -fx-font-weight: bold;" text="%verifications.modelchecking.modelcheckingStage.tlcTab.error.notApplicable" minHeight="-Infinity"/>
+						<ScrollPane fitToWidth="true" hbarPolicy="NEVER" minHeight="0" minWidth="0" prefWidth="0" VBox.vgrow="ALWAYS"
+									style="-fx-background-color: transparent; -fx-background: transparent;">
+							<Label fx:id="errorMessage" style="-fx-text-fill: red;" wrapText="true" maxWidth="Infinity" alignment="CENTER" textAlignment="CENTER"/>
+						</ScrollPane>
 					</VBox>
 				</StackPane>
 			</VBox>
