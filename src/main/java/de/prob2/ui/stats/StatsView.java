@@ -103,6 +103,7 @@ public final class StatsView extends ScrollPane {
 		});
 		this.currentTrace.stateSpaceProperty().addListener((o, from, to) -> this.updateWhenNotBusy(to));
 		this.currentTrace.addStatesCalculatedListener(newTransitions -> this.updateWhenNotBusy(this.currentTrace.getStateSpace()));
+		this.currentTrace.addListener((o, from, to) -> this.updateWhenNotBusy(this.currentTrace.getStateSpace()));
 		this.updateWhenNotBusy(currentTrace.getStateSpace());
 
 		((BindableGlyph) helpButton.getGraphic()).bindableFontSizeProperty().bind(fontSize.fontSizeProperty().multiply(1.2));
