@@ -304,11 +304,13 @@
 }
 .list-cell:selected,
 .tree-cell:selected {
+	-fx-background: -prob-aqua;
 	-fx-background-color: -prob-aqua;
 	-fx-text-fill: white;
 }
 .list-cell:selected:hover,
 .tree-cell:selected:hover {
+	-fx-background: -prob-grey;
 	-fx-background-color: -prob-grey;
 	-fx-text-fill: white;
 }
