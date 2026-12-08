@@ -13,8 +13,9 @@
 	<scene>
 		<Scene fill="TRANSPARENT">
 			<AnchorPane stylesheets="@/prob.css" styleClass="dialog">
-				<VBox spacing="20.0">
-					<TabPane fx:id="modelCheckerTabs">
+				<VBox spacing="20.0" AnchorPane.topAnchor="0.0" AnchorPane.bottomAnchor="0.0"
+					  AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
+					<TabPane fx:id="modelCheckerTabs" VBox.vgrow="ALWAYS" minHeight="100.0">
 						<ProBModelCheckingTab fx:id="probTab"/>
 						<TLCModelCheckingTab fx:id="tlcTab"/>
 						<LTSminModelCheckingTab fx:id="ltsminTab"/>

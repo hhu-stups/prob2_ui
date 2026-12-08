@@ -5,11 +5,17 @@ import com.google.inject.Inject;
 import de.prob2.ui.internal.FXMLInjected;
 import de.prob2.ui.internal.StageManager;
 
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 @FXMLInjected
@@ -47,6 +53,28 @@ public class ModelcheckingStage extends Stage {
 			.and(tlcTab.tlcApplicableErrorProperty().isNotNull())
 		);
 		this.modelCheckerTabs.getSelectionModel().selectedItemProperty().addListener((o, from, to) -> tlcTab.checkTlcApplicable());
+
+		for (Tab tab : this.modelCheckerTabs.getTabs()) {
+			this.makeTabScrollable(tab);
+		}
+		this.modelCheckerTabs.getSelectionModel().selectedItemProperty().addListener((o, from, to) -> Platform.runLater(this::fitToSelectedTab));
+		this.setOnShown(e -> this.fitToSelectedTab());
+	}
+
+	private void makeTabScrollable(Tab tab) {
+		final Node content = tab.getContent();
+		final ScrollPane scrollPane = new ScrollPane(content);
+		scrollPane.setFitToWidth(true);
+		scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+		scrollPane.prefViewportHeightProperty().bind(Bindings.when(tab.selectedProperty()).then(0.0).otherwise(1.0));
+		tab.setContent(scrollPane);
+	}
+
+	private void fitToSelectedTab() {
+		if (this.isShowing()) {
+			this.sizeToScene();
+			this.setHeight(Math.min(this.getHeight(), Screen.getPrimary().getVisualBounds().getHeight()));
+		}
 	}
 
 	@FXML
