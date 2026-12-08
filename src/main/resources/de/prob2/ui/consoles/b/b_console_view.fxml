@@ -3,6 +3,7 @@
 <?import de.prob2.ui.consoles.b.BConsoleInput?>
 <?import de.prob2.ui.consoles.b.BConsoleView?>
 <?import de.prob2.ui.helpsystem.HelpButton?>
+<?import de.prob2.ui.layout.BindableGlyph?>
 <?import de.prob2.ui.layout.FontSize?>
 <?import de.prob2.ui.sharedviews.Spacer?>
 <?import javafx.geometry.Insets?>
@@ -10,17 +11,23 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.control.ToolBar?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.Rectangle?>
 <?import javafx.scene.text.Text?>
-<?import org.controlsfx.control.SearchableComboBox?>
 <?import org.fxmisc.flowless.VirtualizedScrollPane?>
 <?import org.fxmisc.richtext.CodeArea?>
-<?import javafx.scene.control.SplitPane?>
 
 <fx:root type="BConsoleView" stylesheets="@/prob.css" prefHeight="400.0" maxWidth="Infinity"
-         maxHeight="Infinity" xmlns:fx="http://javafx.com/fxml/1">
+		 maxHeight="Infinity" xmlns:fx="http://javafx.com/fxml/1">
 	<fx:define>
 		<FontSize fx:id="fontSize" />
 	</fx:define>
@@ -32,26 +39,59 @@
 			<ComboBox fx:id="languageDropdown"/>
 			<Spacer/>
 			<CheckBox fx:id="prettifyCheckBox" text="%states.fullValueStage.prettify" HBox.hgrow="NEVER"/>
-			<SearchableComboBox fx:id="historyDropdown" prefWidth="200" />
-			<Button onAction="#handleClear" text="%consoles.b.toolbar.clear" styleClass="button-blue" />
+			<ToggleButton fx:id="historyToggle">
+				<graphic>
+					<BindableGlyph styleClass="icon-dark" fontFamily="FontAwesome" icon="HISTORY" bindableFontSize="${fontSize.fontSize + 2}"/>
+				</graphic>
+				<tooltip>
+					<Tooltip text="%consoles.b.history.toggle"/>
+				</tooltip>
+			</ToggleButton>
+			<Button onAction="#handleClear">
+				<graphic>
+					<BindableGlyph styleClass="icon-dark" fontFamily="FontAwesome" icon="TRASH" bindableFontSize="${fontSize.fontSize + 2}"/>
+				</graphic>
+				<tooltip>
+					<Tooltip text="%consoles.b.toolbar.clear"/>
+				</tooltip>
+			</Button>
 			<HelpButton fx:id="helpButton" />
 		</ToolBar>
 	</top>
 	<center>
-		<SplitPane fx:id="consoleContainer" orientation="VERTICAL">
-			<VirtualizedScrollPane minHeight="36" VBox.vgrow="ALWAYS">
+		<VBox>
+			<VirtualizedScrollPane VBox.vgrow="ALWAYS">
 				<content>
 					<CodeArea fx:id="consoleHistory" editable="false" />
 				</content>
 			</VirtualizedScrollPane>
-			<HBox styleClass="border">
-				<VBox>
-					<HBox.margin>
-						<Insets left="5.0" right="5.0" />
-					</HBox.margin>
-					<Label fx:id="promptLabel"/>
-				</VBox>
-				<VirtualizedScrollPane fx:id="inputContainer" minHeight="54" HBox.hgrow="ALWAYS">
+			<BorderPane fx:id="historyPane" style="-fx-border-width: 0;" >
+				<top>
+					<Rectangle height="12.0" mouseTransparent="true" style="-fx-fill: transparent;"/>
+				</top>
+				<center>
+					<ListView fx:id="historyList" style="-fx-border-width: 0; -fx-padding: 0; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 8, 0, 0, -2);">
+						<placeholder>
+							<Label text="%consoles.b.history.empty"/>
+						</placeholder>
+					</ListView>
+				</center>
+				<bottom>
+					<TextField fx:id="historySearch" promptText="%consoles.b.history.search">
+						<BorderPane.margin>
+							<Insets top="6.0" left="6.0" right="6.0"/>
+						</BorderPane.margin>
+					</TextField>
+				</bottom>
+			</BorderPane>
+			<Region fx:id="inputResizeHandle" styleClass="b-console-resize-handle" minHeight="6.0" prefHeight="6.0" viewOrder="-1">
+				<VBox.margin>
+					<Insets right="6.0" left="6.0"/>
+				</VBox.margin>
+			</Region>
+			<HBox fx:id="inputBar" styleClass="b-console-input-bar" spacing="6.0">
+				<Label fx:id="promptLabel" style="-fx-font-family: monospace; -fx-font-weight: bold; -fx-text-fill: -prob-aqua;"/>
+				<VirtualizedScrollPane fx:id="inputContainer" HBox.hgrow="ALWAYS">
 					<content>
 						<BConsoleInput fx:id="consoleInput">
 							<placeholder>
@@ -60,7 +100,18 @@
 						</BConsoleInput>
 					</content>
 				</VirtualizedScrollPane>
+				<MenuButton fx:id="visualizeButton">
+					<graphic>
+						<BindableGlyph styleClass="icon-dark" fontFamily="FontAwesome" icon="BAR_CHART" bindableFontSize="${fontSize.fontSize + 2}"/>
+					</graphic>
+					<tooltip>
+						<Tooltip text="%consoles.b.visualize.input"/>
+					</tooltip>
+				</MenuButton>
+				<VBox.margin>
+					<Insets right="6.0" bottom="6.0" left="6.0"/>
+				</VBox.margin>
 			</HBox>
-		</SplitPane>
+		</VBox>
 	</center>
 </fx:root>

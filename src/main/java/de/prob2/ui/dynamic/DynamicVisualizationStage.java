@@ -287,6 +287,10 @@ public final class DynamicVisualizationStage extends Stage {
 			return List.of();
 		}
 
+		return getAllCommands(trace);
+	}
+
+	public static List<DynamicCommandItem> getAllCommands(Trace trace) {
 		List<DynamicCommandItem> items = new ArrayList<>();
 		items.addAll(TableVisualizationCommand.getAll(trace));
 		items.addAll(DotVisualizationCommand.getAll(trace));

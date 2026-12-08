@@ -509,6 +509,29 @@
 	-fx-fill: gray;
 }
 
+.b-console-resize-handle {
+	-fx-cursor: n-resize;
+}
+
+.b-console-resize-handle:hover {
+	-fx-background-color: -prob-grey-20;
+	-fx-background-radius: 0.3em;
+}
+
+.b-console-input-bar {
+	-fx-alignment: top-left;
+	-fx-padding: 0.3em 0.3em 0.3em 0.6em;
+	-fx-background-color: white;
+	-fx-background-radius: 0.6em;
+	-fx-border-color: -prob-grey-20;
+	-fx-border-radius: 0.6em;
+	-fx-effect: dropshadow(gaussian, -prob-grey-20, 6, 0, 0, 1);
+}
+
+.b-console-input-bar:focus-within {
+	-fx-border-color: -prob-aqua;
+}
+
 /************************************************************************************
  * BEditor                                                                          *
  ************************************************************************************/
