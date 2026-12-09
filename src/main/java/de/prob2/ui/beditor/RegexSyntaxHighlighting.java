@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import de.be4.classicalb.core.parser.util.Utils;
-import de.prob.model.brules.RulesModelFactory;
 import de.prob.scripting.AlloyFactory;
 import de.prob.scripting.CSPFactory;
 import de.prob.scripting.ClassicalBFactory;
@@ -41,13 +40,6 @@ public final class RegexSyntaxHighlighting {
 		int U = Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS | Pattern.CANON_EQ;
 
 		// IMPORTANT: put longer words first in RegEx alternatives!
-
-		//B-Rules DSL keywords Regex
-		var tokenClassesForRulesDSL = List.of(
-				new TokenClass("editor_keyword", compile("RULES_MACHINE|REFERENCES", U)),
-				new TokenClass("editor_ctrlkeyword", compile("RULE_FORALL|RULE_FAIL|RULEID|RULE|DEPENDS_ON_RULE|DEPENDS_ON_COMPUTATION|ACTIVATION|REPLACES|ERROR_TYPES|CLASSIFICATION|TAGS|BODY|EXPECT|ERROR_TYPE|ON_SUCCESS|UNCHECKED|COUNTEREXAMPLE|COMPUTATION|DEFINE|TYPE|DUMMY_VALUE|VALUE|FUNCTION|PRECONDITION|POSTCONDITION|FOR", U)),
-				new TokenClass("editor_special_identifier", compile("SUCCEEDED_RULE(?:_ERROR_TYPE)?|GET_RULE_COUNTEREXAMPLES|FAILED_RULE(?:_ERROR_TYPE|_ALL_ERROR_TYPES)?|NOT_CHECKED_RULE|DISABLED_RULE|STRING_FORMAT"))
-		);
 
 		//Event-B Regex
 		var tokenClassesForEventB = List.of(
@@ -116,7 +108,6 @@ public final class RegexSyntaxHighlighting {
 
 		TOKEN_CLASSES = Map.ofEntries(
 				entry(ClassicalBFactory.class, tokenClassesForEventB), // fallback
-				entry(RulesModelFactory.class, tokenClassesForRulesDSL),
 				entry(EventBFactory.class, tokenClassesForEventB),
 				entry(EventBPackageFactory.class, tokenClassesForEventB),
 				entry(XTLFactory.class, tokenClassesForXTL),

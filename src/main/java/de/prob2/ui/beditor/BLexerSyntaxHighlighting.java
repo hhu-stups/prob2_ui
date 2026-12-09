@@ -11,6 +11,7 @@ import java.util.Set;
 import de.be4.classicalb.core.parser.BLexer;
 import de.be4.classicalb.core.parser.BParser;
 import de.be4.classicalb.core.parser.ParseOptions;
+import de.be4.classicalb.core.parser.grammars.RulesGrammar;
 import de.be4.classicalb.core.parser.lexer.LexerException;
 import de.be4.classicalb.core.parser.node.EOF;
 import de.be4.classicalb.core.parser.node.TAbstractConstants;
@@ -98,8 +99,28 @@ import de.be4.classicalb.core.parser.node.TInvariant;
 import de.be4.classicalb.core.parser.node.TIseq;
 import de.be4.classicalb.core.parser.node.TIseq1;
 import de.be4.classicalb.core.parser.node.TIterate;
+import de.be4.classicalb.core.parser.node.TKwAttributeIdentifier;
+import de.be4.classicalb.core.parser.node.TKwBody;
+import de.be4.classicalb.core.parser.node.TKwComputation;
+import de.be4.classicalb.core.parser.node.TKwCounterexample;
+import de.be4.classicalb.core.parser.node.TKwDefine;
+import de.be4.classicalb.core.parser.node.TKwDummyValue;
+import de.be4.classicalb.core.parser.node.TKwExpect;
+import de.be4.classicalb.core.parser.node.TKwExpressionOperator;
+import de.be4.classicalb.core.parser.node.TKwFor;
 import de.be4.classicalb.core.parser.node.TKwFreetypes;
+import de.be4.classicalb.core.parser.node.TKwFunction;
+import de.be4.classicalb.core.parser.node.TKwOnSuccess;
+import de.be4.classicalb.core.parser.node.TKwPredicateAttribute;
+import de.be4.classicalb.core.parser.node.TKwPredicateOperator;
 import de.be4.classicalb.core.parser.node.TKwReferences;
+import de.be4.classicalb.core.parser.node.TKwRule;
+import de.be4.classicalb.core.parser.node.TKwRuleErrorType;
+import de.be4.classicalb.core.parser.node.TKwRuleFail;
+import de.be4.classicalb.core.parser.node.TKwRuleForAll;
+import de.be4.classicalb.core.parser.node.TKwType;
+import de.be4.classicalb.core.parser.node.TKwUnchecked;
+import de.be4.classicalb.core.parser.node.TKwValue;
 import de.be4.classicalb.core.parser.node.TLambda;
 import de.be4.classicalb.core.parser.node.TLast;
 import de.be4.classicalb.core.parser.node.TLess;
@@ -325,6 +346,17 @@ public final class BLexerSyntaxHighlighting {
 			TPragmaFreeText.class, TPragmaGenerated.class, TPragmaIdOrString.class,
 			TPragmaImportPackage.class, TPragmaLabel.class, TPragmaPackage.class,
 			TPragmaSymbolic.class);
+
+		// B-Rules DSL: these tokens are only produced by the lexer when the RulesGrammar is used
+		addBTokens("editor_ctrlkeyword", TKwRule.class, TKwRuleForAll.class, TKwRuleFail.class,
+			TKwRuleErrorType.class, TKwExpect.class, TKwOnSuccess.class, TKwUnchecked.class, TKwCounterexample.class,
+			TKwComputation.class, TKwFunction.class, TKwBody.class, TKwFor.class,
+			TKwDefine.class, TKwType.class, TKwValue.class, TKwDummyValue.class,
+			TKwAttributeIdentifier.class, // RULEID, DEPENDS_ON_RULE, ERROR_TYPES, ...
+			TKwPredicateAttribute.class // ACTIVATION, PRECONDITION, POSTCONDITION
+			);
+		TOKEN_CLASSES.put(TKwPredicateOperator.class, SPECIAL_IDENTIFIER); // SUCCEEDED_RULE, FAILED_RULE, ...
+		TOKEN_CLASSES.put(TKwExpressionOperator.class, SPECIAL_IDENTIFIER); // STRING_FORMAT, GET_RULE_COUNTEREXAMPLES
 	}
 
 	private BLexerSyntaxHighlighting() {
@@ -349,15 +381,23 @@ public final class BLexerSyntaxHighlighting {
 	}
 
 	public static StyleSpans<Collection<String>> computeBHighlighting(String text) {
+		return computeBHighlighting(text, false);
+	}
+
+	public static StyleSpans<Collection<String>> computeBHighlighting(String text, boolean rulesMachine) {
 		BLexer lexer = new BLexer(new PushbackReader(new StringReader(text), Math.min(BLexer.PUSHBACK_BUFFER_SIZE, text.length())));
 		ParseOptions parseOptions = new ParseOptions();
 		parseOptions.setIgnoreCheckingValidCombinations(true);
+		if (rulesMachine) {
+			parseOptions.setGrammar(RulesGrammar.getInstance());
+		}
 		lexer.setParseOptions(parseOptions);
 		return lexAndHighlight(text, lexer);
 	}
 
 	private static StyleSpans<Collection<String>> lexAndHighlight(String text, BLexer lexer) {
 		var spansBuilder = new StyleSpansBuilder<Collection<String>>();
+		int offset = 0;
 		try {
 			while (true) {
 				Token t = lexer.next();
@@ -368,6 +408,10 @@ public final class BLexerSyntaxHighlighting {
 				int line = t.getLine();
 				int start = t.getPos();
 				int length = t.getText() == null ? 0 : t.getText().length();
+				if (t instanceof TMachine && text.startsWith(RulesGrammar.RULES_MACHINE, offset)) {
+					// the RulesGrammar replaces the identifier RULES_MACHINE by a TMachine token with the fixed text MACHINE
+					length = RulesGrammar.RULES_MACHINE.length();
+				}
 				int end = start + length;
 
 				// ignore tokens with negative pos
@@ -392,6 +436,7 @@ public final class BLexerSyntaxHighlighting {
 				}
 
 				spansBuilder.add(tokenClass == null ? Set.of() : tokenClass, length);
+				offset += length;
 			}
 		} catch (LexerException | IOException e) {
 			LOGGER.debug("Failed to lex", e);

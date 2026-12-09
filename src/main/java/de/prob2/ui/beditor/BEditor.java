@@ -82,7 +82,6 @@ public final class BEditor extends ExtendedCodeArea {
 		}
 
 		StyleSpans<Collection<String>> highlighting = null;
-		StyleSpans<Collection<String>> overlay = null;
 
 		Machine machine = currentProject.getCurrentMachine();
 		if (machine == null) {
@@ -91,25 +90,13 @@ public final class BEditor extends ExtendedCodeArea {
 		} else {
 			Class<? extends ModelFactory<?>> modelFactoryClass = machine.getModelFactoryClass();
 			if (modelFactoryClass == RulesModelFactory.class) {
-				// B-Rules DSL keywords are not recognized by the lexer and are added by an additional regex highlighting
-				overlay = RegexSyntaxHighlighting.computeHighlighting(modelFactoryClass, text);
-				modelFactoryClass = ClassicalBFactory.class;
-			}
-
-			if (modelFactoryClass == ClassicalBFactory.class) {
+				highlighting = BLexerSyntaxHighlighting.computeBHighlighting(text,true);
+			} else if (modelFactoryClass == ClassicalBFactory.class) {
 				highlighting = BLexerSyntaxHighlighting.computeBHighlighting(text);
 			} else if (modelFactoryClass == SequentProverFactory.class) {
 				highlighting = ProofSequentCodeArea.computeSequentHighlighting(text);
 			} else if (RegexSyntaxHighlighting.canHighlight(modelFactoryClass)) {
 				highlighting = RegexSyntaxHighlighting.computeHighlighting(modelFactoryClass, text);
-			}
-		}
-
-		if (overlay != null) {
-			if (highlighting != null) {
-				highlighting = highlighting.overlay(overlay, ExtendedCodeArea::combineStyleSpans);
-			} else {
-				highlighting = overlay;
 			}
 		}
 
